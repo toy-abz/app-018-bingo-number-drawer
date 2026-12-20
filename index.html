@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ビンゴ抽選機 (1〜75)</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --hit-bg: #f59e0b;
+      --hit-text: #ffffff;
+      --latest-bg: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    .main-panel {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 28px 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .display-area {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      user-select: none;
+    }
+
+    .display-label {
+      font-size: 1.1rem;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+      opacity: 0.9;
+    }
+
+    .display-number {
+      font-size: 5rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .status-bar {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-draw {
+      background-color: var(--primary);
+      color: #ffffff;
+      min-width: 180px;
+    }
+
+    .btn-draw:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-reset {
+      background-color: #e5e7eb;
+      color: var(--text-main);
+    }
+
+    .btn-reset:hover:not(:disabled) {
+      background-color: #d1d5db;
+    }
+
+    .history-panel {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .history-panel h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      gap: 6px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #f3f4f6;
+      color: #9ca3af;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+    }
+
+    .cell.hit {
+      background-color: var(--hit-bg);
+      color: var(--hit-text);
+    }
+
+    .cell.latest {
+      background-color: var(--latest-bg);
+      color: #ffffff;
+      transform: scale(1.08);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+
+    @media (max-width: 720px) {
+      .bingo-grid {
+        grid-template-columns: repeat(10, 1fr);
+      }
+      .cell {
+        font-size: 0.85rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .bingo-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .display-area {
+        width: 170px;
+        height: 170px;
+      }
+      .display-number {
+        font-size: 4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>BINGO 抽選機</h1>
+    </header>
+
+    <main class="main-panel">
+      <div class="display-area">
+        <div class="display-label" id="currentLabel">READY</div>
+        <div class="display-number" id="currentNumber">--</div>
+      </div>
+
+      <div class="status-bar" id="statusText">残り: 75 個</div>
+
+      <div class="controls">
+        <button class="btn-draw" id="drawBtn">スタート</button>
+        <button class="btn-reset" id="resetBtn">リセット</button>
+      </div>
+    </main>
+
+    <section class="history-panel">
+      <h2>抽選履歴ボード (1〜75)</h2>
+      <div class="bingo-grid" id="bingoGrid"></div>
+    </section>
+  </div>
+
+  <script>
+    const MAX_NUM = 75;
+    let remainingNumbers = [];
+    let drawnHistory = [];
+    let isDrawing = false;
+
+    const currentLabel = document.getElementById('currentLabel');
+    const currentNumber = document.getElementById('currentNumber');
+    const statusText = document.getElementById('statusText');
+    const drawBtn = document.getElementById('drawBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const bingoGrid = document.getElementById('bingoGrid');
+
+    function getBingoLetter(num) {
+      if (num <= 15) return 'B';
+      if (num <= 30) return 'I';
+      if (num <= 45) return 'N';
+      if (num <= 60) return 'G';
+      return 'O';
+    }
+
+    function initGrid() {
+      bingoGrid.innerHTML = '';
+      for (let i = 1; i <= MAX_NUM; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.id = `cell-${i}`;
+        cell.textContent = i;
+        bingoGrid.appendChild(cell);
+      }
+    }
+
+    function resetGame() {
+      if (isDrawing) return;
+      remainingNumbers = Array.from({ length: MAX_NUM }, (_, i) => i + 1);
+      drawnHistory = [];
+      currentLabel.textContent = 'READY';
+      currentNumber.textContent = '--';
+      statusText.textContent = `残り: ${remainingNumbers.length} 個`;
+      drawBtn.disabled = false;
+      drawBtn.textContent = 'スタート';
+      initGrid();
+    }
+
+    function drawNumber() {
+      if (isDrawing || remainingNumbers.length === 0) return;
+
+      isDrawing = true;
+      drawBtn.disabled = true;
+      resetBtn.disabled = true;
+      drawBtn.textContent = '抽選中...';
+
+      let ticks = 0;
+      const totalTicks = 18;
+      const rouletteInterval = setInterval(() => {
+        const randomIndex = Math.floor(Math.random() * remainingNumbers.length);
+        const tempNum = remainingNumbers[randomIndex];
+        currentLabel.textContent = getBingoLetter(tempNum);
+        currentNumber.textContent = tempNum;
+        ticks++;
+
+        if (ticks >= totalTicks) {
+          clearInterval(rouletteInterval);
+          finalizeDraw();
+        }
+      }, 50);
+    }
+
+    function finalizeDraw() {
+      const winnerIndex = Math.floor(Math.random() * remainingNumbers.length);
+      const winnerNum = remainingNumbers.splice(winnerIndex, 1)[0];
+
+      // 直前の最新ハイライトを通常ヒットに戻す
+      if (drawnHistory.length > 0) {
+        const prevNum = drawnHistory[drawnHistory.length - 1];
+        const prevCell = document.getElementById(`cell-${prevNum}`);
+        if (prevCell) prevCell.classList.remove('latest');
+      }
+
+      drawnHistory.push(winnerNum);
+
+      currentLabel.textContent = getBingoLetter(winnerNum);
+      currentNumber.textContent = winnerNum;
+      statusText.textContent = `残り: ${remainingNumbers.length} 個`;
+
+      const targetCell = document.getElementById(`cell-${winnerNum}`);
+      if (targetCell) {
+        targetCell.classList.add('hit', 'latest');
+      }
+
+      isDrawing = false;
+      resetBtn.disabled = false;
+
+      if (remainingNumbers.length === 0) {
+        drawBtn.textContent = '終了';
+        drawBtn.disabled = true;
+      } else {
+        drawBtn.textContent = 'スタート';
+        drawBtn.disabled = false;
+      }
+    }
+
+    drawBtn.addEventListener('click', drawNumber);
+    resetBtn.addEventListener('click', () => {
+      if (drawnHistory.length === 0 || confirm('履歴をリセットして最初からやり直しますか？')) {
+        resetGame();
+      }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
